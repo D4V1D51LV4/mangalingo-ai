@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MangaLingo test page</title>
+<style>
+  body { margin: 0; font-family: Georgia, serif; background: #f4f1ea; color: #222; }
+  header { background: #1c1b29; color: #fff; padding: 18px 16px; }
+  header h1 { margin: 0 0 4px; font-size: 22px; }
+  .note { font: 13px sans-serif; color: #ffd0da; }
+  main { max-width: 820px; margin: 0 auto; padding: 12px; }
+  p { line-height: 1.55; font-size: 17px; }
+  figure { margin: 18px 0; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 4px; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
+  figcaption { font: 13px sans-serif; color: #666; margin-top: 6px; }
+  nav { font: 14px sans-serif; padding: 8px 16px; background: #2b2a3d; }
+  nav a { color: #9cc3ff; margin-right: 14px; }
+  .spacer { height: 400px; display: flex; align-items: center; justify-content: center; color: #999; font: italic 15px sans-serif; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Chapter 1: The Long Night</h1>
+  <div class="note" translate="no">Página de teste do MangaLingo AI — arte e textos originais gerados para testes.</div>
+</header>
+<nav><a href="#ch1">Previous chapter</a><a href="#ch1">Next chapter</a></nav>
+<main id="ch1">
+  <p>Welcome to this short test chapter. The story follows two friends who must find a lost companion before the sun rises over the sleeping city.</p>
+  <p>Scroll down slowly to read every page. New pages are loaded only when they come close to the screen, just like on real reading websites.</p>
+
+  <figure>
+    <img src="page_en.png" alt="Page 1" loading="lazy" width="800" height="1180">
+    <figcaption>Page 1 — English speech bubbles, a caption box and text over a busy background.</figcaption>
+  </figure>
+
+  <p>In the next page the characters speak Japanese. The last panel uses vertical text, which is common in printed manga.</p>
+
+  <figure>
+    <img src="page_ja.png" alt="Page 2" loading="lazy" width="800" height="1100">
+    <figcaption>Page 2 — Japanese text, horizontal and vertical.</figcaption>
+  </figure>
+
+  <p>The final part is a long vertical strip in Korean, similar to a webtoon episode.</p>
+  <div class="spacer">keep scrolling…</div>
+
+  <figure>
+    <img src="webtoon_ko.png" alt="Webtoon strip" loading="lazy" width="720" height="3600">
+    <figcaption>Webtoon strip — Korean dialogue in a tall image.</figcaption>
+  </figure>
+
+  <p id="dynamic-target">Thank you for reading! Comments are loading…</p>
+</main>
+<script>
+  // Conteúdo dinâmico (testa o MutationObserver): adiciona um comentário após 3 s.
+  setTimeout(function () {
+    var p = document.createElement('p');
+    p.id = 'dynamic-comment';
+    p.textContent = 'Reader comment: This chapter was amazing, I cannot wait for the next one!';
+    document.getElementById('ch1').appendChild(p);
+  }, 3000);
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MangaLingo AI</string>
+    <string name="floating_channel">Tradução flutuante</string>
+    <string name="floating_running">Captura de tela ativa para tradução</string>
+    <string name="floating_stop">Parar</string>
+</resources>

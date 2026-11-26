@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Balão de fala -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M30,32h48a8,8 0,0 1,8 8v22a8,8 0,0 1,-8 8H52l-12,10v-10h-10a8,8 0,0 1,-8 -8V40a8,8 0,0 1,8 -8z"/>
+    <!-- "A" / "あ" estilizados -->
+    <path android:fillColor="#FFFF5C7A" android:pathData="M36,62l7,-20h5l7,20h-5l-1.5,-4.5h-6l-1.5,4.5zM44,53.5h4l-2,-6z"/>
+    <path android:fillColor="#FF101014" android:pathData="M58,44h16v4h-6v14h-4v-14h-6z"/>
+</vector>

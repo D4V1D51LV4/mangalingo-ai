@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Navegador: sites HTTP são permitidos (o app exibe aviso "não seguro" na barra de endereço).
+     Apenas certificados do sistema são confiáveis. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
