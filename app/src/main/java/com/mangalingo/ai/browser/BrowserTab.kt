@@ -179,6 +179,7 @@ class BrowserTab(
         cancelAll()
         scope.launch(Dispatchers.IO) { graph.resultCache.clear() }
         page = PageContext(page.url, page.title, page.langHint)
+        status.value = TranslationStatus(phase = if (enabled.value) Phase.IDLE else Phase.PAUSED, message = "Reprocessando…")
         js("window.__mangalingo&&window.__mangalingo.reprocess()")
     }
 

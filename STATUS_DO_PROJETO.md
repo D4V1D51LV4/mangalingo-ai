@@ -1,28 +1,34 @@
 # STATUS DO PROJETO — MangaLingo AI
 
-Última atualização: 2026-11-27 — versão **0.1.0** (sessão de desenvolvimento 1)
+Última atualização: 2026-11-27 — versão **0.1.1** (testada em celular real)
 
 ## Entrega
 | Item | Valor |
 |---|---|
-| Nome / versão | MangaLingo AI 0.1.0 (versionCode 1) |
+| Nome / versão | MangaLingo AI 0.1.1 (versionCode 2) |
 | applicationId | `com.mangalingo.ai` (debug: `com.mangalingo.ai.debug`) |
 | minSdk / targetSdk / compileSdk | 26 / 36 / 36 |
 | Kotlin / Gradle / AGP | 2.2.20 / 8.13 / 8.13.2 |
 | Assinatura release | chave de TESTE `keystore/mangalingo-test.keystore` (CN "MangaLingo AI TEST KEY - NAO USAR EM PRODUCAO"), esquema v2 verificado com apksigner |
 
-APKs em `entrega/` (gerados por `./gradlew clean test assembleDebug assembleRelease`, hashes calculados sobre os arquivos finais):
+APKs em `entrega/` (gerados por `./gradlew test assembleDebug assembleRelease`; SHA-256 calculado sobre os arquivos finais, também em `entrega/SHA256SUMS.txt`):
 
 | Arquivo | Tamanho | SHA-256 |
 |---|---|---|
-| `MangaLingoAI-0.1.0-arm64-v8a-release.apk` (**recomendado para celular**) | 55,5 MB | `652eb199aba69c89b22316cef62320b87b610aa9b12e172c2fd20ae93a7f6566` |
-| `MangaLingoAI-0.1.0-armeabi-v7a-release.apk` | 46,5 MB | `547c6451a72a860f7b50d989d0740840240cd352c0dbe05883e8814dc1fa1f29` |
-| `MangaLingoAI-0.1.0-x86_64-release.apk` | 57,3 MB | `fa6605e854f3dbca2493fc4346b4f004b55f7650c9237648053a4b38ba752b70` |
-| `MangaLingoAI-0.1.0-universal-release.apk` | 131,5 MB | `bccbfcb0e9bb3421731ee70eebf8c0c924f7fe4ad6cdbbbb8742e22b8084987a` |
-| `MangaLingoAI-0.1.0-universal-debug.apk` | 142,1 MB | `4ad7b92aafd8f2c4c68b6c6820843e1edcb61c2bfc81fee49769bb58cb1ff412` |
+| `MangaLingoAI-0.1.1-arm64-v8a-release.apk` (**instalado e testado no celular**) | 55,5 MB | `1fef8492726bbd11c6ffb3b28d7517504dcd38e46fbc0bef2d608339ac69091d` |
+| `MangaLingoAI-0.1.1-armeabi-v7a-release.apk` | 46,5 MB | `231e0c310fc4ded04da2871eb80f384cf76130ac1511d11c71af623130def65f` |
+| `MangaLingoAI-0.1.1-x86_64-release.apk` | 57,3 MB | `f3ad49f75ccbe587c0c1f4a600f3731b886c21f38e7a36a7a574ef6febb680f3` |
+| `MangaLingoAI-0.1.1-universal-release.apk` | 131,5 MB | `e6a4cb8bf88ff1781fc8d49eebed49de5471966a4a46e1fb424e0faeec85c667` |
+| `MangaLingoAI-0.1.1-universal-debug.apk` | 142,1 MB | `5b65a3949350535cd1466a4446624b405d28f4c19e39b10076467e624352a28d` |
 
-Instalação validada: APK debug x86_64 e APK **release x86_64 final** instalados e abertos no emulador Android 16 (API 36).
-Não houve aparelho físico conectado; o APK arm64 não foi instalado em celular real nesta sessão.
+### Teste em aparelho físico (2026-11-27)
+Xiaomi Redmi 13C (23100RN82L), Android 15 (API 35), HyperOS 2, 3,7 GB RAM, arm64-v8a, Wi‑Fi.
+- APK release arm64 instalado via USB (requer "Instalar via USB" ligado na HyperOS) e atualizado de 0.1.0 para 0.1.1 mantendo dados.
+- Página de teste: EN (5 balões), JA horizontal + **vertical** ("本当にありがとう" → "Muito obrigado") e webtoon KO (4 balões) traduzidos; downloads dos modelos en/ja/ko→pt concluídos na rede real.
+- Primeira abertura (incluindo download do modelo en→pt): página EN traduzida em menos de 16 s.
+- Reprocessamento sem cache: páginas EN + JA (8 balões) concluídas em ≤ 3,7 s (limite da medição pela árvore de acessibilidade).
+- Toque no balão (idioma correto), correção manual aplicada na hora e **persistida após recarregar**; conteúdo dinâmico traduzido; rotação sem perder estado e com overlay realinhado.
+- Testes instrumentados no aparelho: não concluídos — a HyperOS impede o executor de testes de abrir a Activity em segundo plano, e cada instalação exige aprovação manual na tela.
 
 ## Etapas
 | Etapa | Situação |
@@ -33,7 +39,7 @@ Não houve aparelho físico conectado; o APK arm64 não foi instalado em celular
 | 4. OCR JA/EN/KO (+ZH), balões, ordem de leitura, texto vertical | CONCLUÍDO E TESTADO (testes instrumentados) |
 | 5. Tradução contextual (provedores Claude / OpenAI-compatível) | IMPLEMENTADO; OpenAI-compat testado com servidor simulado; Claude NÃO TESTADO (requer chave do usuário) |
 | 6. Substituição visual (inpainting local, cartão, ajuste de fonte) | CONCLUÍDO E TESTADO (EN e JA horizontal visualmente) |
-| 7. Modo flutuante | PARCIAL: consentimento, permissões, MediaProjection e serviço em primeiro plano verificados; botão/tradução sobre outros apps não verificados (emulador instável) |
+| 7. Modo flutuante | PARCIAL: consentimento, permissões, MediaProjection e serviço em primeiro plano verificados no emulador; botão/tradução sobre outros apps ainda não verificados (no celular exige você aprovar a captura de tela) |
 | 8. Testes, correções, APKs, documentação | CONCLUÍDO (ver `docs/RELATORIO_DE_TESTES.md`) |
 
 ## Requisitos funcionais
@@ -48,7 +54,7 @@ Não houve aparelho físico conectado; o APK arm64 não foi instalado em celular
 | RF12 posicionar tradução sobre a região | CONCLUÍDO E TESTADO |
 | RF13 alternar original/tradução | CONCLUÍDO E TESTADO |
 | RF14 original e tradução ao tocar | CONCLUÍDO E TESTADO |
-| RF15 correção manual | IMPLEMENTADO, NÃO TESTADO manualmente |
+| RF15 correção manual | CONCLUÍDO E TESTADO (celular) |
 | RF16 cache | CONCLUÍDO E TESTADO (cache de imagem reutilizado nos testes) |
 | RF17 carregamento dinâmico e rolagem | CONCLUÍDO E TESTADO (lazy loading da página de teste, comentário dinâmico) |
 | RF18 apagar cache e histórico | IMPLEMENTADO, NÃO TESTADO manualmente |
@@ -63,8 +69,7 @@ Não houve aparelho físico conectado; o APK arm64 não foi instalado em celular
 - O host de desenvolvimento tem 7,7 GB de RAM: com emulador + Gradle a memória se esgota e o emulador apresenta ANRs do próprio System UI.
 
 ## Próximos passos sugeridos
-1. Instalar `entrega/MangaLingoAI-0.1.0-arm64-v8a-release.apk` no celular e seguir o roteiro em `docs/RELATORIO_DE_TESTES.md` §6.
-2. Medir desempenho real de OCR/tradução no aparelho.
-3. Validar o modo flutuante no celular.
-4. Testar o provedor Claude com uma chave própria.
-5. Testar em sites de leitura usados pelo usuário e ajustar a matriz de compatibilidade.
+1. Testar em sites de leitura que você usa e registrar a matriz de compatibilidade.
+2. Validar o modo flutuante no celular (você aprova a permissão de captura).
+3. Testar o provedor Claude com uma chave própria.
+4. Melhorar OCR de texto estilizado com contorno (ex.: "THE CITY" lido como "Cityc").

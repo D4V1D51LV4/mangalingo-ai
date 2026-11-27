@@ -1,8 +1,8 @@
-# Relatório de testes — MangaLingo AI 0.1.0
+# Relatório de testes — MangaLingo AI 0.1.1
 
 Data: 2026-11-26/27. Ambiente: Windows 11, JBR 21.0.7, Gradle 8.13, AGP 8.13.2, Kotlin 2.2.20.
 Dispositivo de teste: emulador AVD `MangaLingo_API36` — Android 16 (API 36), x86_64, imagem Google Play.
-Nenhum aparelho físico estava conectado; os testes em celular real ficam a cargo do usuário (roteiro abaixo).
+Aparelho físico (2026-11-27): Xiaomi Redmi 13C (23100RN82L), Android 15, HyperOS 2, arm64 — ver §7.
 
 ## 1. Testes automatizados
 
@@ -78,3 +78,22 @@ Comandos: `./gradlew clean test` e `./gradlew connectedDebugAndroidTest`.
 4. Toque num balão → corrija → confira a correção aplicada. 5. Olho → original; de novo → tradução.
 6. Abra um site seu de leitura e verifique; se uma imagem mostrar erro, use "Refazer OCR".
 7. Modo flutuante: Início → Modo flutuante → permitir → abrir outro app → tocar no botão "文A".
+
+## 7. Testes no celular real — Redmi 13C, Android 15 (versão 0.1.1)
+| Caso | Resultado |
+|---|---|
+| Instalação do APK release arm64 | OK (após ligar "Instalar via USB"); atualização 0.1.0 → 0.1.1 preservou modelos e correções |
+| Página EN (5 balões) + HTML | Traduzida; primeira abertura incluindo download do modelo en→pt < 16 s |
+| Japonês horizontal | "É muito bom tempo hoje!", "Vamos para a escola juntos." |
+| Japonês vertical | "本当にありがとう" → "Muito obrigado" no balão |
+| Webtoon coreano 720×3600 | 4 balões traduzidos ("Não se preocupe. Eu vou te ajudar.", "Podemos nos encontrar novamente?") |
+| Conteúdo dinâmico | Comentário inserido após 3 s traduzido |
+| Toque no balão | Painel com "Original (Coreano)" correto |
+| Correção manual | Aplicada imediatamente e reaplicada após recarregar a página |
+| Rotação | Sem reiniciar; overlay realinhado e fonte reajustada |
+| Desempenho sem cache | EN + JA (8 balões) concluídos em ≤ 3,7 s após "Refazer OCR" |
+| Testes instrumentados | Não executáveis na HyperOS: o executor não consegue abrir a Activity em segundo plano |
+
+Bugs encontrados no celular e corrigidos na 0.1.1:
+13. "Refazer OCR" não zerava os contadores de imagens/balões.
+14. Em paisagem as barras ocupavam ~60% da altura → status e controles numa única linha.

@@ -67,6 +67,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -177,42 +179,62 @@ fun BrowserScreen(
             )
         }
 
-        // ---- Barra de tradução ----
+        // ---- Barra de tradução (uma linha em paisagem, duas em retrato) ----
+        val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        StatusLine(status.phase, status.message, status.images, status.blocks, status.texts, status.busy, enabled)
+            val statusBlock: @Composable (Modifier) -> Unit = { m ->
+                Box(m) { StatusLine(status.phase, status.message, status.images, status.blocks, status.texts, status.busy, enabled) }
+            }
+            val langBlock: @Composable () -> Unit = {
+                Box {
+                    TextButton(onClick = { langMenu = true }, modifier = Modifier.testTag("source_lang")) {
+                        Text(Languages.displayName(sourceLang) + " → PT", fontSize = 12.sp, maxLines = 1)
                     }
-                    Box {
-                        TextButton(onClick = { langMenu = true }, modifier = Modifier.testTag("source_lang")) {
-                            Text(Languages.displayName(sourceLang) + " → PT", fontSize = 12.sp, maxLines = 1)
-                        }
-                        DropdownMenu(expanded = langMenu, onDismissRequest = { langMenu = false }) {
-                            Languages.sources.forEach { (code, name) ->
-                                DropdownMenuItem(text = { Text(name) }, onClick = { onSourceLang(code); langMenu = false; tab.reprocess() })
-                            }
+                    DropdownMenu(expanded = langMenu, onDismissRequest = { langMenu = false }) {
+                        Languages.sources.forEach { (code, name) ->
+                            DropdownMenuItem(text = { Text(name) }, onClick = { onSourceLang(code); langMenu = false; tab.reprocess() })
                         }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { tab.goBack() }, enabled = canBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
-                    IconButton(onClick = { tab.goForward() }, enabled = canFwd) { Icon(Icons.AutoMirrored.Filled.ArrowForward, "Avançar") }
-                    IconButton(onClick = { tab.reload() }) { Icon(Icons.Default.Refresh, "Atualizar") }
-                    IconButton(onClick = { tab.setShowOriginal(!showOriginal) }, enabled = enabled || showOriginal, modifier = Modifier.testTag("toggle_original")) {
-                        Icon(if (showOriginal) Icons.Default.VisibilityOff else Icons.Default.Visibility, if (showOriginal) "Mostrar tradução" else "Mostrar original")
+            }
+            val controls: @Composable () -> Unit = {
+                IconButton(onClick = { tab.goBack() }, enabled = canBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
+                IconButton(onClick = { tab.goForward() }, enabled = canFwd) { Icon(Icons.AutoMirrored.Filled.ArrowForward, "Avançar") }
+                IconButton(onClick = { tab.reload() }) { Icon(Icons.Default.Refresh, "Atualizar") }
+                IconButton(onClick = { tab.setShowOriginal(!showOriginal) }, enabled = enabled || showOriginal, modifier = Modifier.testTag("toggle_original")) {
+                    Icon(if (showOriginal) Icons.Default.VisibilityOff else Icons.Default.Visibility, if (showOriginal) "Mostrar tradução" else "Mostrar original")
+                }
+            }
+            val toggle: @Composable () -> Unit = {
+                FilledTonalButton(
+                    onClick = { tab.setEnabled(!enabled) },
+                    modifier = Modifier.testTag("translate_toggle"),
+                    colors = if (!enabled) ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
+                    else ButtonDefaults.filledTonalButtonColors(),
+                    shape = RoundedCornerShape(20.dp),
+                ) {
+                    Icon(if (enabled) Icons.Default.Pause else Icons.Default.Translate, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (enabled) "Pausar" else "Traduzir página", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+            }
+            if (landscape) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    controls()
+                    statusBlock(Modifier.weight(1f))
+                    langBlock()
+                    toggle()
+                }
+            } else {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        statusBlock(Modifier.weight(1f))
+                        langBlock()
                     }
-                    Spacer(Modifier.weight(1f))
-                    FilledTonalButton(
-                        onClick = { tab.setEnabled(!enabled) },
-                        modifier = Modifier.testTag("translate_toggle"),
-                        colors = if (!enabled) ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
-                        else ButtonDefaults.filledTonalButtonColors(),
-                        shape = RoundedCornerShape(20.dp),
-                    ) {
-                        Icon(if (enabled) Icons.Default.Pause else Icons.Default.Translate, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(if (enabled) "Pausar" else "Traduzir página", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        controls()
+                        Spacer(Modifier.weight(1f))
+                        toggle()
                     }
                 }
             }
