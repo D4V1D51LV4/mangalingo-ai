@@ -99,6 +99,10 @@ object TextUtils {
         return latin >= 2
     }
 
+    /** Remove acentos (útil para erros de OCR em textos em inglês, ex.: "CITÝ"). */
+    fun stripDiacritics(s: String): String =
+        java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
+
     /** Separa espaços iniciais/finais para que a substituição preserve o layout HTML. */
     fun splitWhitespace(s: String): Triple<String, String, String> {
         val start = s.indexOfFirst { !it.isWhitespace() }

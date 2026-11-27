@@ -31,7 +31,9 @@ class PageAnalyzer(private val grouper: BubbleGrouper = BubbleGrouper()) {
             AnalyzedBlock(
                 block = renumbered,
                 norm = Coordinates.normalize(b.box, imageW, imageH),
-                sourceText = TextUtils.normalizeCaps(TextUtils.collapseSpaces(b.text)),
+                sourceText = TextUtils.normalizeCaps(TextUtils.collapseSpaces(b.text)).let {
+                    if (language == "en") TextUtils.stripDiacritics(it) else it
+                },
                 lowConfidence = BlockFilter.isLowConfidence(b, minConfidence),
             )
         }

@@ -52,6 +52,7 @@ class MlKitTranslator(private val wifiOnly: () -> Boolean) : Translator {
         val c = clients.getOrPut(key) {
             Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(s).setTargetLanguage(t).build())
         }
+        if (key !in ready && modelsPresent(s, t)) ready.add(key)
         if (key !in ready) {
             val cond = DownloadConditions.Builder().apply { if (wifiOnly()) requireWifi() }.build()
             modelStatus.value = "Baixando modelo de tradução $source→$target (~30 MB, só na primeira vez)…"
@@ -82,6 +83,14 @@ class MlKitTranslator(private val wifiOnly: () -> Boolean) : Translator {
             glossary.restore(out, p.slots)
         }
     }
+
+    /** Verifica localmente (sem rede) se os modelos de origem e destino já estão no aparelho. */
+    private suspend fun modelsPresent(vararg langs: String): Boolean = runCatching {
+        val mgr = RemoteModelManager.getInstance()
+        langs.filter { it != TranslateLanguage.ENGLISH }.all { l ->
+            mgr.isModelDownloaded(TranslateRemoteModel.Builder(l).build()).await()
+        }
+    }.getOrDefault(false)
 
     suspend fun downloadedModels(): List<String> = runCatching {
         RemoteModelManager.getInstance().getDownloadedModels(TranslateRemoteModel::class.java).await().map { it.language }

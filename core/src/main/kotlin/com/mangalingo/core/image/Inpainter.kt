@@ -66,22 +66,27 @@ data class InpaintResult(
 object Inpainter {
 
     fun analyzeBackground(img: ArgbImage, x0: Int, y0: Int, x1: Int, y1: Int, ring: Int = 3): BackgroundInfo {
-        val samples = ArrayList<Int>()
         val l = max(0, x0); val t = max(0, y0); val r = min(img.width - 1, x1); val b = min(img.height - 1, y1)
+        if (r < l || b < t) return BackgroundInfo(argb(255, 255, 255, 255), 255f, 0f)
+        // Amostras do anel em arrays primitivos (sem boxing).
+        val cap = 2 * ring * ((r - l + 1) + (b - t + 1)) + 16
+        var samples = IntArray(cap); var n = 0
         for (y in t..b) for (x in l..r) {
             val inRing = x - l < ring || r - x < ring || y - t < ring || b - y < ring
-            if (inRing) samples.add(img[x, y])
+            if (inRing) { if (n == samples.size) samples = samples.copyOf(n * 2); samples[n++] = img[x, y] }
         }
-        if (samples.isEmpty()) return BackgroundInfo(argb(255, 255, 255, 255), 255f, 0f)
-        val rs = samples.map { red(it) }.sorted(); val gs = samples.map { green(it) }.sorted(); val bs = samples.map { blue(it) }.sorted()
-        val median = argb(255, rs[rs.size / 2], gs[gs.size / 2], bs[bs.size / 2])
+        if (n == 0) return BackgroundInfo(argb(255, 255, 255, 255), 255f, 0f)
+        val rs = IntArray(n) { red(samples[it]) }.also { it.sort() }
+        val gs = IntArray(n) { green(samples[it]) }.also { it.sort() }
+        val bs = IntArray(n) { blue(samples[it]) }.also { it.sort() }
+        val median = argb(255, rs[n / 2], gs[n / 2], bs[n / 2])
         var dev = 0f; var close = 0
-        for (c in samples) {
-            val d = colorDistance(c, median)
+        for (i in 0 until n) {
+            val d = colorDistance(samples[i], median)
             dev += d
             if (d < 40f) close++
         }
-        return BackgroundInfo(median, dev / samples.size, close.toFloat() / samples.size)
+        return BackgroundInfo(median, dev / n, close.toFloat() / n)
     }
 
     fun process(
@@ -127,34 +132,46 @@ object Inpainter {
         return out
     }
 
-    /** Preenche a máscara por camadas a partir das bordas conhecidas. */
+    /** Preenche a máscara por camadas a partir das bordas conhecidas (sem alocações por pixel). */
     fun fill(img: ArgbImage, mask: BooleanArray, fallback: Int) {
         val w = img.width; val h = img.height
         val unknown = mask.copyOf()
-        var remaining = unknown.count { it }
+        var remaining = 0
+        for (i in unknown.indices) if (unknown[i]) remaining++
+        val updIdx = IntArray(remaining)
+        val updColor = IntArray(remaining)
         var guard = 0
-        while (remaining > 0 && guard++ < w + h) {
-            val updates = ArrayList<Pair<Int, Int>>()
-            for (y in 0 until h) for (x in 0 until w) {
-                val idx = y * w + x
-                if (!unknown[idx]) continue
+        // Índices ainda desconhecidos (lista compacta, reduzida a cada camada).
+        var pending = IntArray(remaining).also { arr -> var k = 0; for (i in unknown.indices) if (unknown[i]) arr[k++] = i }
+        var pendingCount = remaining
+        while (pendingCount > 0 && guard++ < w + h) {
+            var nu = 0
+            for (p in 0 until pendingCount) {
+                val idx = pending[p]
+                val x = idx % w; val y = idx / w
                 var sr = 0; var sg = 0; var sb = 0; var n = 0
-                for (dy in -1..1) for (dx in -1..1) {
-                    if (dx == 0 && dy == 0) continue
-                    val nx = x + dx; val ny = y + dy
-                    if (nx !in 0 until w || ny !in 0 until h) continue
-                    val ni = ny * w + nx
-                    if (unknown[ni]) continue
-                    val c = img.pixels[ni]
-                    sr += red(c); sg += green(c); sb += blue(c); n++
+                for (dy in -1..1) {
+                    val ny = y + dy
+                    if (ny < 0 || ny >= h) continue
+                    for (dx in -1..1) {
+                        if (dx == 0 && dy == 0) continue
+                        val nx = x + dx
+                        if (nx < 0 || nx >= w) continue
+                        val ni = ny * w + nx
+                        if (unknown[ni]) continue
+                        val c = img.pixels[ni]
+                        sr += (c shr 16) and 0xFF; sg += (c shr 8) and 0xFF; sb += c and 0xFF; n++
+                    }
                 }
-                if (n > 0) updates.add(idx to argb(255, sr / n, sg / n, sb / n))
+                if (n > 0) { updIdx[nu] = idx; updColor[nu] = argb(255, sr / n, sg / n, sb / n); nu++ }
             }
-            if (updates.isEmpty()) break
-            for ((i, c) in updates) { img.pixels[i] = c; unknown[i] = false }
-            remaining -= updates.size
+            if (nu == 0) break
+            for (k in 0 until nu) { img.pixels[updIdx[k]] = updColor[k]; unknown[updIdx[k]] = false }
+            var np = 0
+            for (p in 0 until pendingCount) { val idx = pending[p]; if (unknown[idx]) pending[np++] = idx }
+            pendingCount = np
         }
-        if (remaining > 0) for (i in unknown.indices) if (unknown[i]) img.pixels[i] = fallback
+        if (pendingCount > 0) for (p in 0 until pendingCount) img.pixels[pending[p]] = fallback
     }
 
     /** Diferença média absoluta de luminância entre duas imagens do mesmo tamanho (para testes/qualidade). */

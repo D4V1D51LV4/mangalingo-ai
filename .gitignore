@@ -9,3 +9,6 @@ captures/
 *.keystore
 !keystore/mangalingo-test.keystore
 release-signing.properties
+build-log.txt
+entrega/*.apk
+androidtest-log.txt

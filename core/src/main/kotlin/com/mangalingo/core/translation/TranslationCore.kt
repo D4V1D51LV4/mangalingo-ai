@@ -58,7 +58,7 @@ data class TranslationContext(
 )
 
 object CacheKeys {
-    const val PIPELINE_VERSION = 3
+    const val PIPELINE_VERSION = 4
 
     fun sha256(s: String): String = sha256(s.toByteArray(Charsets.UTF_8))
 

@@ -176,19 +176,22 @@ class ImagePipeline(
         val tiles = Tiling.tiles(h, tileH, min(overlap, tileH / 3))
 
         val ocrStart = System.currentTimeMillis()
+        if (com.mangalingo.ai.BuildConfig.DEBUG) android.util.Log.d(TAG, "start ${w}x$h tiles=${tiles.size} scale=$scale thread=${Thread.currentThread().name}")
         val allLines = ArrayList<OcrLine>()
-        var script = page.script ?: manualScript(s)
-        for ((index, tile) in tiles.withIndex()) {
+        // Reconhecedor: manual (configuração) ou escolhido por imagem no modo automático.
+        val manual0 = manualScript(s)
+        var script: ScriptHint? = manual0
+        for (tile in tiles) {
             coroutineContext.ensureActive()
             val bmp = src.region(Rect(0, tile.top, w, tile.bottom), 1) ?: continue
             val work = if (scale != 1f) Bitmap.createScaledBitmap(bmp, max(1, (bmp.width * scale).roundToInt()), max(1, (bmp.height * scale).roundToInt()), true) else bmp
             try {
-                val lines = if (script == null && index == 0) {
-                    val (best, lines) = chooseScript(work, page)
-                    script = best
-                    page.script = best
-                    lines
-                } else ocr.recognizeRefined(work, script ?: ScriptHint.JAPANESE)
+                val lines = if (script == null) {
+                    val (best, found, score) = chooseScript(work, page)
+                    // Só fixa o reconhecedor da imagem quando há texto suficiente para decidir.
+                    if (score >= SCRIPT_DECISION_SCORE) { script = best; page.script = best }
+                    found
+                } else ocr.recognizeRefined(work, script!!)
                 for (l in lines) allLines.add(l.copy(box = l.box.scale(1f / scale).translate(0f, tile.top.toFloat())))
             } finally {
                 if (work !== bmp) work.recycle()
@@ -196,7 +199,7 @@ class ImagePipeline(
             }
         }
         t.ocr = System.currentTimeMillis() - ocrStart
-        val usedScript = script ?: ScriptHint.JAPANESE
+        val usedScript = script ?: page.script ?: ScriptHint.JAPANESE
 
         val joinedText = allLines.joinToString("\n") { it.text }
         val manual = s.sourceLang.takeIf { it != Languages.AUTO }
@@ -261,20 +264,25 @@ class ImagePipeline(
 
     private fun manualScript(s: AppSettings): ScriptHint? = OcrEngine.scriptFor(s.sourceLang.takeIf { it != Languages.AUTO })
 
-    /** Modo automático: tenta o reconhecedor sugerido pela página e alternativas, escolhendo o melhor. */
-    private suspend fun chooseScript(bmp: Bitmap, page: PageContext): Pair<ScriptHint, List<OcrLine>> {
-        val first = OcrEngine.scriptFor(page.langHint) ?: ScriptHint.JAPANESE
-        val candidates = linkedSetOf(first, ScriptHint.JAPANESE, ScriptHint.KOREAN)
-        var best: Pair<ScriptHint, List<OcrLine>>? = null
-        var bestScore = -1f
-        for (c in candidates) {
+    /**
+     * Modo automático: tenta primeiro o reconhecedor usado antes na página (ou sugerido pelo
+     * atributo lang), depois alternativas, e fica com o de melhor pontuação.
+     */
+    private suspend fun chooseScript(bmp: Bitmap, page: PageContext): Triple<ScriptHint, List<OcrLine>, Float> {
+        val candidates = linkedSetOf<ScriptHint>()
+        page.script?.let { candidates.add(it) }
+        OcrEngine.scriptFor(page.langHint)?.let { candidates.add(it) }
+        candidates.add(ScriptHint.JAPANESE); candidates.add(ScriptHint.KOREAN)
+        var best: Triple<ScriptHint, List<OcrLine>, Float>? = null
+        for ((i, c) in candidates.withIndex()) {
             val lines = ocr.recognizeRefined(bmp, c)
             val sc = OcrEngine.score(lines)
-            if (sc > bestScore) { bestScore = sc; best = c to lines }
-            // Resultado já convincente com o primeiro candidato: evita OCR extra.
-            if (c == first && sc >= 25f) break
+            if (best == null || sc > best.third) best = Triple(c, lines, sc)
+            // Primeiro candidato convincente: evita OCR extra.
+            if (i == 0 && sc >= 25f) break
+            if (i >= 1 && best.third >= 25f) break
         }
-        return best ?: (first to emptyList())
+        return best ?: Triple(ScriptHint.JAPANESE, emptyList(), 0f)
     }
 
     private fun encodePatch(img: ArgbImage): String {
@@ -300,6 +308,7 @@ class ImagePipeline(
 
     companion object {
         const val MIN_SIDE = 120
+        const val SCRIPT_DECISION_SCORE = 8f
         private const val TAG = "ImagePipeline"
         fun logTimings(t: Timings, blocks: Int) = Log.d(TAG, "ocr=${t.ocr}ms tr=${t.translate}ms inpaint=${t.inpaint}ms blocks=$blocks")
     }

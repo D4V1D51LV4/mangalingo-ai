@@ -330,7 +330,7 @@
         }
         el.addEventListener('click', function (ev) {
           ev.preventDefault(); ev.stopPropagation();
-          if (cfg.showOriginalOnTap) { try { B.onBlockTap(TOKEN, rec.id, b.i, b.src || '', b.tr || ''); } catch (e) {} }
+          if (cfg.showOriginalOnTap) { try { B.onBlockTap(TOKEN, rec.id, b.i, b.src || '', b.tr || '', (rec.data && rec.data.lang) || ''); } catch (e) {} }
         }, true);
         b.el = el;
         ov.appendChild(el);

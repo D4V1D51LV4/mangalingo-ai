@@ -42,7 +42,11 @@ class OcrEngine {
 
     /** Executa OCR e devolve linhas em coordenadas do bitmap. */
     suspend fun recognize(bitmap: Bitmap, script: ScriptHint): List<OcrLine> {
-        val text: Text = recognizer(script).process(InputImage.fromBitmap(bitmap, 0)).await()
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        val rec = recognizer(script)
+        val t1 = android.os.SystemClock.elapsedRealtime()
+        val text: Text = rec.process(InputImage.fromBitmap(bitmap, 0)).await()
+        if (com.mangalingo.ai.BuildConfig.DEBUG) android.util.Log.d("OcrEngine", "${script.name} ${bitmap.width}x${bitmap.height} init=${t1 - t0}ms process=${android.os.SystemClock.elapsedRealtime() - t1}ms thread=${Thread.currentThread().name}")
         val out = ArrayList<OcrLine>()
         for (block in text.textBlocks) for (line in block.lines) {
             val r = line.boundingBox ?: continue

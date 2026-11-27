@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
             var favVersion by remember { mutableIntStateOf(0) }
             val favorites = remember(favVersion, screen) { graph.db.favorites() }
             MangaLingoTheme(settings.theme) {
+              androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
                 when (screen) {
                     Screen.HOME -> HomeScreen(
                         settings = settings,
@@ -85,6 +86,7 @@ class MainActivity : ComponentActivity() {
                         HistoryScreen(graph.db, onBack = { go(Screen.HOME) }, onOpen = { openUrl(it) })
                     }
                 }
+              }
                 tabs.lastTap?.let { tap ->
                     InspectorSheet(
                         tap = tap,

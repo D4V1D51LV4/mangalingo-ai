@@ -341,9 +341,9 @@ class BrowserTab(
         }
 
         @android.webkit.JavascriptInterface
-        fun onBlockTap(t: String?, imgId: String?, index: Int, src: String?, tr: String?) {
+        fun onBlockTap(t: String?, imgId: String?, index: Int, src: String?, tr: String?, lang: String?) {
             if (!valid(t) || imgId == null) return
-            val tap = BlockTap(id, imgId, index, src.orEmpty(), tr.orEmpty(), page.language, currentUrl)
+            val tap = BlockTap(id, imgId, index, src.orEmpty(), tr.orEmpty(), lang?.takeIf { it.isNotBlank() } ?: page.language, currentUrl)
             activity.runOnUiThread { listener.onBlockTap(tap) }
         }
     }
