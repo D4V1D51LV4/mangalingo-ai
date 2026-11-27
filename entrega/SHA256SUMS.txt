@@ -1,0 +1,5 @@
+652eb199aba69c89b22316cef62320b87b610aa9b12e172c2fd20ae93a7f6566 *MangaLingoAI-0.1.0-arm64-v8a-release.apk
+547c6451a72a860f7b50d989d0740840240cd352c0dbe05883e8814dc1fa1f29 *MangaLingoAI-0.1.0-armeabi-v7a-release.apk
+4ad7b92aafd8f2c4c68b6c6820843e1edcb61c2bfc81fee49769bb58cb1ff412 *MangaLingoAI-0.1.0-universal-debug.apk
+bccbfcb0e9bb3421731ee70eebf8c0c924f7fe4ad6cdbbbb8742e22b8084987a *MangaLingoAI-0.1.0-universal-release.apk
+fa6605e854f3dbca2493fc4346b4f004b55f7650c9237648053a4b38ba752b70 *MangaLingoAI-0.1.0-x86_64-release.apk
