@@ -1,11 +1,11 @@
 # STATUS DO PROJETO — MangaLingo AI
 
-Última atualização: 2026-11-27 — versão **0.1.1** (testada em celular real)
+Última atualização: 2026-11-27 — versão **0.1.2** (testada em celular real, incluindo modo flutuante)
 
 ## Entrega
 | Item | Valor |
 |---|---|
-| Nome / versão | MangaLingo AI 0.1.1 (versionCode 2) |
+| Nome / versão | MangaLingo AI 0.1.2 (versionCode 3) |
 | applicationId | `com.mangalingo.ai` (debug: `com.mangalingo.ai.debug`) |
 | minSdk / targetSdk / compileSdk | 26 / 36 / 36 |
 | Kotlin / Gradle / AGP | 2.2.20 / 8.13 / 8.13.2 |
@@ -15,11 +15,11 @@ APKs em `entrega/` (gerados por `./gradlew test assembleDebug assembleRelease`; 
 
 | Arquivo | Tamanho | SHA-256 |
 |---|---|---|
-| `MangaLingoAI-0.1.1-arm64-v8a-release.apk` (**instalado e testado no celular**) | 55,5 MB | `1fef8492726bbd11c6ffb3b28d7517504dcd38e46fbc0bef2d608339ac69091d` |
-| `MangaLingoAI-0.1.1-armeabi-v7a-release.apk` | 46,5 MB | `231e0c310fc4ded04da2871eb80f384cf76130ac1511d11c71af623130def65f` |
-| `MangaLingoAI-0.1.1-x86_64-release.apk` | 57,3 MB | `f3ad49f75ccbe587c0c1f4a600f3731b886c21f38e7a36a7a574ef6febb680f3` |
-| `MangaLingoAI-0.1.1-universal-release.apk` | 131,5 MB | `e6a4cb8bf88ff1781fc8d49eebed49de5471966a4a46e1fb424e0faeec85c667` |
-| `MangaLingoAI-0.1.1-universal-debug.apk` | 142,1 MB | `5b65a3949350535cd1466a4446624b405d28f4c19e39b10076467e624352a28d` |
+| `MangaLingoAI-0.1.2-arm64-v8a-release.apk` (**instalado no celular; hash conferido no aparelho**) | 55,5 MB | `17d45cbb06d9cfe826fcdc4f95cb0a537ec4a9e4812d9ced9decc4d3420ce06d` |
+| `MangaLingoAI-0.1.2-armeabi-v7a-release.apk` | 46,5 MB | `131702b1a10f53402bbc15a8cc4a22add5d014165a65b5b7df1d223dd55a8f6a` |
+| `MangaLingoAI-0.1.2-x86_64-release.apk` | 57,3 MB | `3be0b3ec73e61e0502af1711c9f0a1cbf66fd6a2426a3bdcff122b31b5f96a38` |
+| `MangaLingoAI-0.1.2-universal-release.apk` | 131,5 MB | `ea2af2c7c8a508c75d5750b464ac9ef07d4cb16f8d08bf71da7dd57e77442cde` |
+| `MangaLingoAI-0.1.2-universal-debug.apk` | 142,1 MB | `78244231170112c5bcdf506a78b1f5145b1272e27cf6527dd78b0cc7340baf16` |
 
 ### Teste em aparelho físico (2026-11-27)
 Xiaomi Redmi 13C (23100RN82L), Android 15 (API 35), HyperOS 2, 3,7 GB RAM, arm64-v8a, Wi‑Fi.
@@ -28,6 +28,7 @@ Xiaomi Redmi 13C (23100RN82L), Android 15 (API 35), HyperOS 2, 3,7 GB RAM, arm64
 - Primeira abertura (incluindo download do modelo en→pt): página EN traduzida em menos de 16 s.
 - Reprocessamento sem cache: páginas EN + JA (8 balões) concluídas em ≤ 3,7 s (limite da medição pela árvore de acessibilidade).
 - Toque no balão (idioma correto), correção manual aplicada na hora e **persistida após recarregar**; conteúdo dinâmico traduzido; rotação sem perder estado e com overlay realinhado.
+- **Modo flutuante (0.1.2)**: sobre o Chrome (Wikipedia em inglês), o botão "文A" capturou a tela inteira e desenhou a tradução PT-BR alinhada sobre o texto em ~4 s; tela já em português → aviso "já está no idioma de destino"; toque na camada fecha a tradução; toque longo no botão encerra serviço e captura (verificado: serviço parado, MediaProjection nula).
 - Testes instrumentados no aparelho: não concluídos — a HyperOS impede o executor de testes de abrir a Activity em segundo plano, e cada instalação exige aprovação manual na tela.
 
 ## Etapas
@@ -39,7 +40,7 @@ Xiaomi Redmi 13C (23100RN82L), Android 15 (API 35), HyperOS 2, 3,7 GB RAM, arm64
 | 4. OCR JA/EN/KO (+ZH), balões, ordem de leitura, texto vertical | CONCLUÍDO E TESTADO (testes instrumentados) |
 | 5. Tradução contextual (provedores Claude / OpenAI-compatível) | IMPLEMENTADO; OpenAI-compat testado com servidor simulado; Claude NÃO TESTADO (requer chave do usuário) |
 | 6. Substituição visual (inpainting local, cartão, ajuste de fonte) | CONCLUÍDO E TESTADO (EN e JA horizontal visualmente) |
-| 7. Modo flutuante | PARCIAL: consentimento, permissões, MediaProjection e serviço em primeiro plano verificados no emulador; botão/tradução sobre outros apps ainda não verificados (no celular exige você aprovar a captura de tela) |
+| 7. Modo flutuante | CONCLUÍDO E TESTADO (celular, sobre o Chrome) — 4 bugs corrigidos na 0.1.2 (ver relatório §7) |
 | 8. Testes, correções, APKs, documentação | CONCLUÍDO (ver `docs/RELATORIO_DE_TESTES.md`) |
 
 ## Requisitos funcionais
@@ -59,7 +60,7 @@ Xiaomi Redmi 13C (23100RN82L), Android 15 (API 35), HyperOS 2, 3,7 GB RAM, arm64
 | RF17 carregamento dinâmico e rolagem | CONCLUÍDO E TESTADO (lazy loading da página de teste, comentário dinâmico) |
 | RF18 apagar cache e histórico | IMPLEMENTADO, NÃO TESTADO manualmente |
 | RF19 estado e erros | CONCLUÍDO E TESTADO (falha de download exibida sem fechar o app) |
-| RF20 modo flutuante | PARCIAL (ver etapa 7) |
+| RF20 modo flutuante | CONCLUÍDO E TESTADO (celular) |
 
 ## Dependências externas
 - **Modelos de tradução ML Kit** (~30 MB por idioma) são baixados dos servidores do Google na 1ª tradução de cada idioma. Depois funcionam offline.
@@ -70,6 +71,6 @@ Xiaomi Redmi 13C (23100RN82L), Android 15 (API 35), HyperOS 2, 3,7 GB RAM, arm64
 
 ## Próximos passos sugeridos
 1. Testar em sites de leitura que você usa e registrar a matriz de compatibilidade.
-2. Validar o modo flutuante no celular (você aprova a permissão de captura).
-3. Testar o provedor Claude com uma chave própria.
-4. Melhorar OCR de texto estilizado com contorno (ex.: "THE CITY" lido como "Cityc").
+2. Testar o provedor Claude com uma chave própria.
+3. Melhorar OCR de texto estilizado com contorno (ex.: "THE CITY" lido como "Cityc") e de ícones/logotipos lidos como texto no modo flutuante (ex.: logo da Wikipedia → "Wikipedia 等").
+4. Modo flutuante: hoje a camada de tradução bloqueia a rolagem até ser fechada (necessário para ficar 100% opaca); avaliar fechar automaticamente ao rolar.

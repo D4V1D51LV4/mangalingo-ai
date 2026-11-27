@@ -1,4 +1,4 @@
-# Relatório de testes — MangaLingo AI 0.1.1
+# Relatório de testes — MangaLingo AI 0.1.2
 
 Data: 2026-11-26/27. Ambiente: Windows 11, JBR 21.0.7, Gradle 8.13, AGP 8.13.2, Kotlin 2.2.20.
 Dispositivo de teste: emulador AVD `MangaLingo_API36` — Android 16 (API 36), x86_64, imagem Google Play.
@@ -14,7 +14,7 @@ Aparelho físico (2026-11-27): Xiaomi Redmi 13C (23100RN82L), Android 15, HyperO
 | `core` — TranslationCoreTest (cache, glossário, prompt/parse LLM, idiomas) | unitário JVM | 6 | aprovado |
 | `core` — InpainterTest (balão liso, fundo complexo, gradiente) | unitário JVM | 3 | aprovado |
 | `core` — ColumnSplitterTest | unitário JVM | 1 | aprovado |
-| `app` — UrlUtilsTest, AlignResultsTest | unitário JVM | 7 | aprovado |
+| `app` — UrlUtilsTest, AlignResultsTest | unitário JVM | 7 | aprovado (debug e release) |
 | `app` — OpenAiCompatibleTranslatorTest (servidor HTTP simulado) | integração | 3 | aprovado |
 | `app` — OcrInstrumentedTest (ML Kit real: EN, JA horizontal+vertical, KO webtoon) | instrumentado (emulador) | 3 | aprovado |
 | `app` — BrowserFlowInstrumentedTest (página de teste → OCR/tradução → mostrar original) | instrumentado (emulador) | 1 | aprovado* |
@@ -42,7 +42,7 @@ Comandos: `./gradlew clean test` e `./gradlew connectedDebugAndroidTest`.
 | 14 | Limpar cache | Implementado nas Configurações; não exercitado manualmente. |
 | 15 | Baixa confiança | Coberto por teste unitário (bloco sinalizado e não substituído). |
 | — | Toque no balão | Painel com original, tradução editável, salvar correção, reportar erro. |
-| — | Modo flutuante | Diálogo próprio, permissões, diálogo oficial de captura e serviço em primeiro plano (tipo mediaProjection) verificados. Botão e tradução sobre outros apps **não verificados**: o emulador travou (ANR do System UI) por falta de RAM no host. |
+| — | Modo flutuante | Diálogo, permissões, captura e serviço verificados no emulador; a tradução sobre outros apps foi verificada no celular (§7). |
 | 11, 12 | Rotação / rolagem rápida | Não testados de forma conclusiva no emulador lento. |
 
 ## 3. Desempenho medido (emulador, build debug, host com RAM esgotada)
@@ -79,7 +79,7 @@ Comandos: `./gradlew clean test` e `./gradlew connectedDebugAndroidTest`.
 6. Abra um site seu de leitura e verifique; se uma imagem mostrar erro, use "Refazer OCR".
 7. Modo flutuante: Início → Modo flutuante → permitir → abrir outro app → tocar no botão "文A".
 
-## 7. Testes no celular real — Redmi 13C, Android 15 (versão 0.1.1)
+## 7. Testes no celular real — Redmi 13C, Android 15 (versões 0.1.1 e 0.1.2)
 | Caso | Resultado |
 |---|---|
 | Instalação do APK release arm64 | OK (após ligar "Instalar via USB"); atualização 0.1.0 → 0.1.1 preservou modelos e correções |
@@ -92,8 +92,18 @@ Comandos: `./gradlew clean test` e `./gradlew connectedDebugAndroidTest`.
 | Correção manual | Aplicada imediatamente e reaplicada após recarregar a página |
 | Rotação | Sem reiniciar; overlay realinhado e fonte reajustada |
 | Desempenho sem cache | EN + JA (8 balões) concluídos em ≤ 3,7 s após "Refazer OCR" |
+| Modo flutuante sobre o Chrome (0.1.2) | Wikipedia em inglês traduzida para PT-BR sobre a tela, alinhada e opaca, em ~4 s |
+| Modo flutuante — tela já em PT | Aviso "O texto desta tela já está no idioma de destino" (sem caixas vazias) |
+| Modo flutuante — fechar/encerrar | Toque na camada fecha a tradução sem acionar o app abaixo; toque longo no botão encerra serviço e captura |
 | Testes instrumentados | Não executáveis na HyperOS: o executor não consegue abrir a Activity em segundo plano |
 
 Bugs encontrados no celular e corrigidos na 0.1.1:
 13. "Refazer OCR" não zerava os contadores de imagens/balões.
 14. Em paisagem as barras ocupavam ~60% da altura → status e controles numa única linha.
+
+Bugs do modo flutuante encontrados no celular e corrigidos na 0.1.2:
+15. Captura de "um único app": no Android 14+ o diálogo oferecia "Um único app" e a projeção espelhava só a tarefa do próprio MangaLingo (o botão "traduzia" a tela inicial do app). → captura pedida com `MediaProjectionConfig.createConfigForDefaultDisplay()` (somente tela cheia).
+16. Quadro velho: o `ImageReader` (fila de 2) não era drenado, e `acquireLatestImage()` podia devolver uma tela antiga. → leitor consumido continuamente; usa-se apenas um quadro produzido depois de esconder o botão.
+17. Caixas vazias para texto já em português e erro de tradução não exibido → blocos sem tradução não são desenhados; aviso e erro mostrados.
+18. Tradução semitransparente: o Android 12+ força opacidade 0,8 em sobreposições que deixam o toque passar, e o original aparecia por baixo. → camada opaca e tocável; um toque fecha a tradução.
+19. A HyperOS reinicia o app ao conceder "sobrepor a outros apps", perdendo o fluxo de consentimento. → o fluxo é retomado automaticamente ao voltar (estado salvo + marca persistente). *Correção compilada, mas não reexercitada no aparelho (a permissão já estava concedida).*

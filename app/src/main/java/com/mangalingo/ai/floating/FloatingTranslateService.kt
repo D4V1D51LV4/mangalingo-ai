@@ -21,6 +21,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
+import android.media.Image
 import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
@@ -73,6 +74,11 @@ class FloatingTranslateService : Service() {
     private var job: Job? = null
     private var page = PageContext("floating", "", null)
     private val handler = Handler(Looper.getMainLooper())
+    private val frameLock = Any()
+    // Último quadro recebido. O leitor precisa ser drenado continuamente: se a fila de 2 imagens
+    // encher, o produtor para de entregar quadros e acquireLatestImage() devolve uma tela antiga.
+    private var latest: Image? = null
+    @Volatile private var frameSeq = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -138,8 +144,7 @@ class FloatingTranslateService : Service() {
             override fun onStop() { handler.post { stopSelf() } }
         }, handler)
         val dm = metrics()
-        val r = ImageReader.newInstance(dm.widthPixels, dm.heightPixels, PixelFormat.RGBA_8888, 2)
-        reader = r
+        val r = newReader(dm)
         display = mp.createVirtualDisplay("MangaLingoCapture", dm.widthPixels, dm.heightPixels, dm.densityDpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, r.surface, null, handler)
     }
@@ -150,13 +155,29 @@ class FloatingTranslateService : Service() {
         val d = display ?: return
         val dm = metrics()
         val old = reader
-        val r = ImageReader.newInstance(dm.widthPixels, dm.heightPixels, PixelFormat.RGBA_8888, 2)
-        reader = r
+        val r = newReader(dm)
         d.resize(dm.widthPixels, dm.heightPixels, dm.densityDpi)
         d.surface = r.surface
+        dropLatest()
         old?.close()
         clearResults()
     }
+
+    @SuppressLint("WrongConstant")
+    private fun newReader(dm: DisplayMetrics): ImageReader {
+        val r = ImageReader.newInstance(dm.widthPixels, dm.heightPixels, PixelFormat.RGBA_8888, 2)
+        r.setOnImageAvailableListener({ rd ->
+            val img = runCatching { rd.acquireLatestImage() }.getOrNull() ?: return@setOnImageAvailableListener
+            synchronized(frameLock) {
+                if (rd !== reader) { img.close(); return@synchronized }
+                latest?.close(); latest = img; frameSeq++
+            }
+        }, handler)
+        reader = r
+        return r
+    }
+
+    private fun dropLatest() = synchronized(frameLock) { latest?.close(); latest = null }
 
     private fun overlayType() = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
 
@@ -208,18 +229,27 @@ class FloatingTranslateService : Service() {
         if (resultView != null) { clearResults(); return }
         job = scope.launch {
             val b = button ?: return@launch
+            val before = frameSeq
             b.visibility = View.INVISIBLE
-            delay(220) // aguarda o próximo quadro sem o botão
-            val bmp = withCatching { capture() }
+            // Usa somente um quadro produzido depois de esconder o botão (tela atual, sem o botão).
+            delay(120)
+            var waited = 120
+            while (frameSeq == before && waited < 1500) { delay(40); waited += 40 }
+            delay(60)
+            val bmp = if (frameSeq == before) null else withCatching { capture() }
             b.visibility = View.VISIBLE
-            if (bmp == null) { toast("Captura indisponível (a tela pode estar protegida)"); return@launch }
+            if (bmp == null) { toast("Captura indisponível: a tela pode estar protegida ou a captura não é da tela inteira"); return@launch }
             b.text = "…"
             try {
                 val graph = (application as MangaLingoApp).graph
                 page = PageContext("floating", "", null).also { it.script = page.script }
                 val res = graph.pipeline.processBitmap(bmp, page)
-                if (res.blocks.isEmpty()) toast("Nenhum texto encontrado nesta tela")
-                else showResults(res, bmp.width, bmp.height)
+                when {
+                    res.blocks.isEmpty() -> toast("Nenhum texto encontrado nesta tela")
+                    res.error != null -> { showResults(res, bmp.width, bmp.height); toast(res.error) }
+                    res.blocks.none { it.tr != null } -> toast("O texto desta tela já está no idioma de destino")
+                    else -> showResults(res, bmp.width, bmp.height)
+                }
             } catch (e: TranslationException) {
                 toast(e.message ?: "Falha na tradução")
             } catch (e: Exception) {
@@ -233,8 +263,9 @@ class FloatingTranslateService : Service() {
 
     private inline fun <T> withCatching(f: () -> T): T? = try { f() } catch (_: Exception) { null }
 
-    private fun capture(): Bitmap? {
-        val img = reader?.acquireLatestImage() ?: return null
+    private fun capture(): Bitmap? = synchronized(frameLock) {
+        val img = latest ?: return null
+        latest = null
         try {
             val plane = img.planes[0]
             val pixelStride = plane.pixelStride
@@ -249,12 +280,17 @@ class FloatingTranslateService : Service() {
         }
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     private fun showResults(res: ImageResult, capW: Int, capH: Int) {
         clearResults()
         val v = ResultView(this, res, capW, capH)
+        // Camada tocável de propósito: o Android 12+ força opacidade 0,8 em sobreposições que deixam
+        // o toque passar (FLAG_NOT_TOUCHABLE), e o texto original apareceria por baixo da tradução.
+        // Um toque em qualquer ponto fecha a tradução e devolve a tela ao app de leitura.
+        v.setOnTouchListener { _, e -> if (e.action == MotionEvent.ACTION_UP) clearResults(); true }
         val p = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, overlayType(),
-            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT,
         ).apply {
@@ -263,6 +299,7 @@ class FloatingTranslateService : Service() {
         }
         wm.addView(v, p)
         resultView = v
+        toast("Toque na tela para fechar a tradução")
         // Mantém o botão acima da camada de resultados.
         button?.let { b -> wm.removeView(b); wm.addView(b, buttonParams) }
     }
@@ -283,6 +320,7 @@ class FloatingTranslateService : Service() {
         button?.let { runCatching { wm.removeView(it) } }
         button = null
         display?.release(); display = null
+        dropLatest()
         reader?.close(); reader = null
         projection?.stop(); projection = null
         super.onDestroy()
@@ -317,7 +355,8 @@ class FloatingTranslateService : Service() {
         private fun draw(canvas: Canvas, b: BlockOut) {
             val rect = RectF(b.x * capW, b.y * capH, (b.x + b.w) * capW, (b.y + b.h) * capH)
             val tr = b.tr
-            if (b.mode == "low" || tr == null) { canvas.drawRoundRect(rect, 10f, 10f, strokePaint); return }
+            if (b.mode == "low") { canvas.drawRoundRect(rect, 10f, 10f, strokePaint); return }
+            if (tr == null) return // já está no idioma de destino ou não traduzido: não cobre o original
             val patch = patches[b.i]
             if (b.mode == "inpaint" && patch != null) canvas.drawBitmap(patch, null, rect, null)
             else {

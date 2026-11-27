@@ -139,6 +139,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         tabs.tabs.forEach { it.webView.onResume() }
+        FloatingConsentActivity.resumeIfPending(this)
     }
 
     override fun onDestroy() {

@@ -2,8 +2,10 @@ package com.mangalingo.ai.floating
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
@@ -52,6 +54,8 @@ class FloatingConsentActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        waitingOverlay = savedInstanceState?.getBoolean(KEY_WAITING) ?: false
+        val autoContinue = intent.getBooleanExtra(EXTRA_RESUME, false)
         if (FloatingTranslateService.running) {
             startService(Intent(this, FloatingTranslateService::class.java).setAction(FloatingTranslateService.ACTION_STOP))
             finish(); return
@@ -77,11 +81,30 @@ class FloatingConsentActivity : ComponentActivity() {
                 )
             }
         }
+        if (autoContinue && savedInstanceState == null) begin()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_WAITING, waitingOverlay)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Voltou da tela de sobreposição já com a permissão: segue sem exigir outro toque.
+        if (waitingOverlay && Settings.canDrawOverlays(this)) {
+            waitingOverlay = false
+            markPending(this, false)
+            begin()
+        }
     }
 
     private fun begin() {
         if (!Settings.canDrawOverlays(this)) {
             waitingOverlay = true
+            // Algumas ROMs (ex.: HyperOS) encerram o processo ao mudar essa permissão;
+            // a marca permite retomar o fluxo quando o app for reaberto.
+            markPending(this, true)
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             return
         }
@@ -94,6 +117,34 @@ class FloatingConsentActivity : ComponentActivity() {
 
     private fun requestProjection() {
         val mpm = getSystemService(MediaProjectionManager::class.java)
-        projection.launch(mpm.createScreenCaptureIntent())
+        // O botão traduz qualquer app, então a captura precisa ser da tela inteira. Sem isso,
+        // Android 14+ permite "Um único app" e o espelho fica preso ao próprio MangaLingo.
+        val intent = if (Build.VERSION.SDK_INT >= 34)
+            mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+        else mpm.createScreenCaptureIntent()
+        projection.launch(intent)
+    }
+
+    companion object {
+        const val EXTRA_RESUME = "resume"
+        private const val KEY_WAITING = "waitingOverlay"
+        private const val PREFS = "floating_consent"
+        private const val KEY_PENDING_AT = "pendingOverlayAt"
+
+        private fun markPending(ctx: Context, pending: Boolean) {
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .apply { if (pending) putLong(KEY_PENDING_AT, System.currentTimeMillis()) else remove(KEY_PENDING_AT) }.apply()
+        }
+
+        /** Chamado pela MainActivity: retoma o consentimento se o processo foi reiniciado no meio dele. */
+        fun resumeIfPending(ctx: Context): Boolean {
+            val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val at = prefs.getLong(KEY_PENDING_AT, 0L)
+            if (at == 0L) return false
+            prefs.edit().remove(KEY_PENDING_AT).apply()
+            if (System.currentTimeMillis() - at > 10 * 60_000L || !Settings.canDrawOverlays(ctx)) return false
+            ctx.startActivity(Intent(ctx, FloatingConsentActivity::class.java).putExtra(EXTRA_RESUME, true))
+            return true
+        }
     }
 }
