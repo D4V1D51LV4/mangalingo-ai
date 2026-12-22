@@ -37,8 +37,7 @@ Pré-requisitos: Android SDK (platform 36, build-tools 35+), JDK 17–21.
 python tools/gen_demo_assets.py      # (opcional) regenera as imagens da página de teste
 ```
 ### Assinatura do release
-Sem configuração, o release é assinado com a **chave de TESTE** versionada em `keystore/mangalingo-test.keystore`
-(CN "MangaLingo AI TEST KEY - NAO USAR EM PRODUCAO"). Para assinar com a sua chave, crie
+Sem configuração, o release é assinado com a chave de depuração local do Android (só para testes). Para assinar com a sua chave, crie
 `release-signing.properties` na raiz (não versionado):
 ```
 storeFile=caminho/da/sua.keystore
@@ -85,3 +84,7 @@ recortes restaurados → JSON com coordenadas normalizadas (0..1) → camada pos
 - Texto claro sobre fundo escuro é restaurado, mas a separação de colunas verticais assume texto escuro.
 - Sites com canvas, Shadow DOM, CSP restritiva ou proteção contra hotlink podem exigir o fallback por captura (só a área visível).
 - O app não contorna login, paywall ou DRM, e não baixa capítulos.
+
+## Licença
+
+O código deste projeto usa a [licença MIT](LICENSE). ML Kit, AndroidX e as demais dependências mantêm as próprias licenças.

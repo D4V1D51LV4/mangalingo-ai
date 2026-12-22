@@ -8,7 +8,7 @@ plugins {
 }
 
 // Assinatura release: usa release-signing.properties se existir; caso contrário a chave
-// de TESTE versionada em keystore/ (claramente identificada, não usar para publicação).
+// de depuração local do Android (serve para testar, não para publicação).
 val signingProps = Properties().apply {
     val f = rootProject.file("release-signing.properties")
     if (f.exists()) f.inputStream().use { load(it) }
@@ -38,11 +38,13 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            storeFile = rootProject.file(signingProps.getProperty("storeFile", "keystore/mangalingo-test.keystore"))
-            storePassword = signingProps.getProperty("storePassword", "mangalingo-test")
-            keyAlias = signingProps.getProperty("keyAlias", "mangalingo-test")
-            keyPassword = signingProps.getProperty("keyPassword", "mangalingo-test")
+        if (!signingProps.isEmpty()) {
+            create("release") {
+                storeFile = rootProject.file(signingProps.getProperty("storeFile"))
+                storePassword = signingProps.getProperty("storePassword")
+                keyAlias = signingProps.getProperty("keyAlias")
+                keyPassword = signingProps.getProperty("keyPassword")
+            }
         }
     }
 
@@ -54,7 +56,7 @@ android {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName(if (signingProps.isEmpty()) "debug" else "release")
         }
     }
 

@@ -9,7 +9,7 @@
 | applicationId | `com.mangalingo.ai` (debug: `com.mangalingo.ai.debug`) |
 | minSdk / targetSdk / compileSdk | 26 / 36 / 36 |
 | Kotlin / Gradle / AGP | 2.2.20 / 8.13 / 8.13.2 |
-| Assinatura release | chave de TESTE `keystore/mangalingo-test.keystore` (CN "MangaLingo AI TEST KEY - NAO USAR EM PRODUCAO"), esquema v2 verificado com apksigner |
+| Assinatura release | chave de TESTE, não incluída no repositório (CN "MangaLingo AI TEST KEY - NAO USAR EM PRODUCAO"), esquema v2 verificado com apksigner |
 
 APKs em `entrega/` (gerados por `./gradlew test assembleDebug assembleRelease`; SHA-256 calculado sobre os arquivos finais, também em `entrega/SHA256SUMS.txt`):
 

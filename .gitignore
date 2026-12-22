@@ -7,7 +7,6 @@ local.properties
 captures/
 .kotlin/
 *.keystore
-!keystore/mangalingo-test.keystore
 release-signing.properties
 build-log.txt
 entrega/*.apk
